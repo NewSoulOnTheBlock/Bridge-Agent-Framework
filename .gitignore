@@ -1,0 +1,8 @@
+node_modules
+bun.lockb
+bridge.config.json
+bridge.log
+.env
+.env.local
+*.log
+.DS_Store

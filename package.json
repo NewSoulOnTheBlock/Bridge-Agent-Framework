@@ -1,0 +1,22 @@
+{
+  "name": "bridge-agent-framework",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bridge — relay messages from Coin Communities token chats out to Telegram (and a live web dashboard).",
+  "scripts": {
+    "setup": "bun src/index.ts setup",
+    "start": "bun src/index.ts run",
+    "dev": "bun --watch src/index.ts run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.7.0",
+    "@coin-communities/sdk": "^1.0.2",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.5.0"
+  }
+}

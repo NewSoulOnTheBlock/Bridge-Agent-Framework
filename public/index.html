@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bridge — Coin Communities → Telegram</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 14px/1.5 ui-sans-serif, system-ui, sans-serif; background: #0b0d10; color: #e6e8eb; margin: 0; padding: 24px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: #8a93a0; font-size: 12px; margin-bottom: 24px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr 2fr; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #14181d; border: 1px solid #232a33; border-radius: 8px; padding: 16px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #8a93a0; margin: 0 0 12px; }
+  .route { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #1c2229; font-size: 13px; }
+  .route:last-child { border-bottom: 0; }
+  .route .name { font-family: ui-monospace, monospace; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill.green { background: #0d4226; color: #6ee7a3; }
+  .pill.red { background: #4a1d1d; color: #f6a8a8; }
+  .stat { color: #8a93a0; }
+  .stat b { color: #e6e8eb; font-weight: 600; }
+  .event { padding: 10px 0; border-bottom: 1px solid #1c2229; }
+  .event:last-child { border-bottom: 0; }
+  .event .meta { color: #8a93a0; font-size: 12px; margin-bottom: 4px; display: flex; gap: 8px; align-items: center; }
+  .event .content { white-space: pre-wrap; word-break: break-word; }
+  .event.skipped .content, .event.skipped .meta { opacity: .5; }
+  .event.error .meta { color: #f6a8a8; }
+  .header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 24px; }
+  .live { color: #6ee7a3; font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>🌉 Bridge</h1>
+      <div class="sub">Coin Communities → Telegram</div>
+    </div>
+    <div class="live" id="live">●  live</div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>Routes</h2>
+      <div id="routes"></div>
+    </div>
+    <div class="card">
+      <h2>Recent events</h2>
+      <div id="events"></div>
+    </div>
+  </div>
+<script>
+const fmt = (iso) => iso ? new Date(iso).toLocaleTimeString() : '—';
+function shortAddr(a) { return a ? a.slice(0,4) + '…' + a.slice(-4) : ''; }
+function esc(s) { return (s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]); }
+
+async function tick() {
+  try {
+    const res = await fetch('/api/status');
+    const s = await res.json();
+    const routesEl = document.getElementById('routes');
+    routesEl.innerHTML = s.routes.map(r => `
+      <div class="route">
+        <div>
+          <div class="name">${esc(r.label || shortAddr(r.tokenAddress))}</div>
+          <div class="stat">→ ${esc(r.chatId)}</div>
+        </div>
+        <div style="text-align:right">
+          <span class="pill ${r.connected ? 'green' : 'red'}">${r.connected ? 'connected' : 'down'}</span>
+          <div class="stat" style="margin-top:4px">
+            <b>${r.totalBridged}</b> sent · <b>${r.totalSkipped}</b> skip · <b>${r.totalErrors}</b> err
+          </div>
+          <div class="stat">last: ${fmt(r.lastEventAt)}</div>
+        </div>
+      </div>
+    `).join('') || '<div class="stat">no routes configured</div>';
+
+    const eventsEl = document.getElementById('events');
+    eventsEl.innerHTML = s.recent.map(e => {
+      const cls = e.telegramOk ? '' : (e.telegramError ? 'error' : 'skipped');
+      const tag = e.isSpam ? ' · SPAM' : e.isHarmful ? ' · HARMFUL' : '';
+      return `
+        <div class="event ${cls}">
+          <div class="meta">
+            <span>${fmt(e.bridgedAt)}</span>
+            <span>@${esc(e.username)}</span>
+            <span>${shortAddr(e.tokenAddress)}${tag}</span>
+            ${e.telegramOk ? '<span class="pill green">→ TG</span>' : (e.telegramError ? `<span class="pill red">err: ${esc(e.telegramError)}</span>` : '<span class="pill red">skipped</span>')}
+          </div>
+          <div class="content">${esc(e.content)}</div>
+        </div>
+      `;
+    }).join('') || '<div class="stat">waiting for first event…</div>';
+  } catch (e) {
+    document.getElementById('live').textContent = '●  offline';
+    document.getElementById('live').style.color = '#f6a8a8';
+  }
+}
+tick();
+setInterval(tick, 2000);
+</script>
+</body>
+</html>
